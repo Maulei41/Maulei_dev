@@ -16,7 +16,7 @@ export default function WorkExperience() {
         </ScrollReveal>
 
         <div className="mt-12">
-          <Timeline entries={workExperiences} />
+          <Timeline entries={workExperiences} variant="numbered" />
         </div>
       </Container>
     </section>

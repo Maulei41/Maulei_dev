@@ -16,8 +16,7 @@ export default function Education() {
         </ScrollReveal>
 
         <div className="mt-12">
-          {/* Education always uses the ledger layout — the explicit prop
-              overrides the ?exp= variant used for comparison. */}
+          {/* Education uses the plain ledger layout — no tenure figure. */}
           <Timeline entries={educationExperiences} variant="ledger" />
         </div>
       </Container>

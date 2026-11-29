@@ -46,7 +46,7 @@ src/
 | `Tag`        | Pill-shaped skill/badge label              | variant ('default' / 'dark')                  |
 | `SectionLabel` | Uppercase mono eyebrow label             | dark                                          |
 | `ScrollReveal` | IntersectionObserver fade-in on scroll   | delay, stagger                                |
-| `Timeline`     | Vertical timeline of dated entries       | entries                                       |
+| `Timeline`     | Hairline-separated ledger of dated entries | entries, variant ('numbered' / 'ledger')       |
 
 **Layout Components** (`src/components/layout/`) — Page structure:
 
