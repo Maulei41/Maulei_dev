@@ -293,9 +293,9 @@
 
      Layer order inside the glass:
        -1  ambient halo
-        1  refraction layer (blur + displacement)
+        1  refraction layer (blur + displacement + dispersion)
         2  adaptive tint layers (dark / light, crossfaded)
-        3  convex lensing highlight
+        3  convex lensing highlight + static sheen band
         4  content
         5  specular rim
      ============================================================ */
@@ -303,11 +303,17 @@
   /* Material. The surface itself stays transparent; the tint is
      carried by two stacked layers (dark + light) that crossfade, so
      the bar can adapt to the section underneath it without ever
-     flashing from one material to the other. */
+     flashing from one material to the other.
+
+     The saturate-only filter here establishes the backdrop root the
+     refraction layer reads from and lifts the colour of whatever sits
+     behind the bar. It carries no blur on purpose: the refraction
+     layer applies the single blur pass, and a second one here would
+     filter an already filtered backdrop and erase the refraction. */
   .liquid-glass {
     position: relative;
     background: transparent;
-    backdrop-filter: blur(48px) saturate(190%);
+    backdrop-filter: saturate(120%);
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow:
       inset 0 0 26px rgba(255, 255, 255, 0.05),
@@ -333,9 +339,9 @@
   .liquid-glass__tint--dark {
     opacity: 1;
     background: linear-gradient(180deg,
-      rgba(10, 10, 14, 0.30) 0%,
-      rgba(10, 10, 14, 0.46) 38%,
-      rgba(10, 10, 14, 0.32) 100%);
+      rgba(10, 10, 14, 0.18) 0%,
+      rgba(10, 10, 14, 0.30) 38%,
+      rgba(10, 10, 14, 0.20) 100%);
   }
 
   /* Light tint: a white veil for the pale sections, with a soft dark
@@ -343,15 +349,17 @@
   .liquid-glass__tint--light {
     opacity: 0;
     background: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.54) 0%,
-      rgba(255, 255, 255, 0.42) 38%,
-      rgba(255, 255, 255, 0.54) 100%);
+      rgba(255, 255, 255, 0.30) 0%,
+      rgba(255, 255, 255, 0.40) 38%,
+      rgba(255, 255, 255, 0.30) 100%);
   }
 
   /* Dark material - hero and contact sections. */
   .liquid-glass--dark {
-    border-color: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(48px) saturate(190%);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 0 26px rgba(255, 255, 255, 0.07),
+      0 14px 46px rgba(0, 0, 0, 0.5);
   }
 
   .liquid-glass--dark .liquid-glass__tint--dark {
@@ -368,7 +376,6 @@
     box-shadow:
       inset 0 0 26px rgba(255, 255, 255, 0.35),
       0 14px 46px rgba(29, 29, 31, 0.16);
-    backdrop-filter: blur(48px) saturate(190%);
   }
 
   .liquid-glass--light .liquid-glass__tint--dark {
@@ -419,9 +426,10 @@
     border-bottom-color: rgba(29, 29, 31, 0.16);
   }
 
-  /* Refraction layer. Blur and displacement run in the same filter
-     chain so the content behind reads as a soft, warped smear rather
-     than legible text. Progressive enhancement: where
+  /* Refraction layer. Blur, saturation, the noise displacement and the
+     channel separation all run in one filter chain, so the content
+     behind is softened, warped and split into a faint prismatic fringe
+     in a single pass. Progressive enhancement: where
      backdrop-filter: url() is unsupported the declaration is dropped
      and the layer simply renders as plain glass. */
   .liquid-glass__refract {
@@ -430,7 +438,46 @@
     border-radius: inherit;
     z-index: 1;
     pointer-events: none;
-    backdrop-filter: blur(32px) saturate(180%) url('#liquid-refract');
+    backdrop-filter: blur(30px) saturate(180%) url('#liquid-glass');
+  }
+
+  /* Static specular sheen. One soft band of light lying across the
+     surface, tilted so it reads as a reflection caught on a curved
+     pane rather than a flat wash. It is deliberately motionless - no
+     keyframes, no travelling animation - so the material stays calm
+     and the bar never fights the scroll. */
+  .liquid-glass__sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: 3;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .liquid-glass__sheen::before {
+    content: '';
+    position: absolute;
+    top: -60%;
+    bottom: -60%;
+    left: 6%;
+    width: 44%;
+    transform: skewX(-15deg);
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.05) 28%,
+      rgba(255, 255, 255, 0.15) 52%,
+      rgba(255, 255, 255, 0.04) 74%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    transition: opacity 0.32s var(--ease-out);
+  }
+
+  /* Over the pale sections the surface is already bright, so the sheen
+     drops back to a whisper and the rim carries the edge. */
+  .liquid-glass--light .liquid-glass__sheen::before {
+    opacity: 0.55;
   }
 
   /* Outer ambient glow: a blue accent halo that hugs the rim without

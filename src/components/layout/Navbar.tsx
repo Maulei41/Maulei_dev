@@ -117,7 +117,15 @@ export default function Navbar() {
      material flips the moment the bar passes over one of them. The
      tint, the rim and the label colours all derive from that state
      and every one of them transitions, so the switch reads as a
-     crossfade instead of a flash. */
+     crossfade instead of a flash.
+
+     The watched band is the BOTTOM 12% of the viewport, which is
+     where the pill actually lives. A negative root margin shrinks
+     the matching edge of the observer root, so the margin has to sit
+     on the TOP ('-88% 0px 0px 0px'): that pushes the top edge of the
+     band down to 88% of the viewport height and leaves the bottom
+     12% observed. Putting it on the bottom edge instead would watch
+     the top of the viewport and never see the bar's own strip. */
 
   const [isOverDark, setIsOverDark] = useState(true)
 
@@ -149,7 +157,7 @@ export default function Navbar() {
         })
         sync()
       },
-      { threshold: 0, rootMargin: '0px 0px -88% 0px' }
+      { threshold: 0, rootMargin: '-88% 0px 0px 0px' }
     )
 
     targets.forEach((el) => observer.observe(el))
@@ -379,13 +387,19 @@ export default function Navbar() {
         html { background: #0a0a0a; }
       `}</style>
 
-      {/* Refraction filter for the liquid glass layers.
-          Progressive enhancement: where backdrop-filter: url() is not
-          supported the layer simply renders as plain glass. */}
+      {/* Refraction + dispersion filter for the liquid glass layers.
+          A slow noise field warps the backdrop, then the colour
+          channels are pulled apart by a fraction of a pixel and
+          recombined, which is what gives the lens its faint prismatic
+          fringe where the refraction is strongest. The offsets stay
+          small on purpose: this has to read as a prism, not as a
+          colour glitch. Progressive enhancement: where
+          backdrop-filter: url() is not supported the layer simply
+          renders as plain glass. */}
       <svg className="absolute h-0 w-0 overflow-hidden" aria-hidden="true" focusable="false">
         <defs>
           <filter
-            id="liquid-refract"
+            id="liquid-glass"
             x="-25%"
             y="-25%"
             width="150%"
@@ -406,7 +420,31 @@ export default function Navbar() {
               scale="16"
               xChannelSelector="R"
               yChannelSelector="G"
+              result="disp"
             />
+            <feColorMatrix
+              in="disp"
+              type="matrix"
+              values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"
+              result="chR"
+            />
+            <feColorMatrix
+              in="disp"
+              type="matrix"
+              values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0"
+              result="chG"
+            />
+            <feColorMatrix
+              in="disp"
+              type="matrix"
+              values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0"
+              result="chB"
+            />
+            <feOffset in="chR" dx="-1.4" dy="-0.4" result="offR" />
+            <feOffset in="chG" dx="0" dy="0" result="offG" />
+            <feOffset in="chB" dx="1.4" dy="0.4" result="offB" />
+            <feBlend in="offR" in2="offG" mode="screen" result="rg" />
+            <feBlend in="rg" in2="offB" mode="screen" />
           </filter>
         </defs>
       </svg>
@@ -444,6 +482,9 @@ export default function Navbar() {
             {/* Adaptive tint layers - dark and light crossfade */}
             <div className="liquid-glass__tint liquid-glass__tint--dark" aria-hidden="true" />
             <div className="liquid-glass__tint liquid-glass__tint--light" aria-hidden="true" />
+
+            {/* Static specular sheen band */}
+            <div className="liquid-glass__sheen" aria-hidden="true" />
 
             <motion.div
               variants={listVariants}
@@ -486,6 +527,9 @@ export default function Navbar() {
         {/* Adaptive tint layers - dark and light crossfade */}
         <div className="liquid-glass__tint liquid-glass__tint--dark" aria-hidden="true" />
         <div className="liquid-glass__tint liquid-glass__tint--light" aria-hidden="true" />
+
+        {/* Static specular sheen band */}
+        <div className="liquid-glass__sheen" aria-hidden="true" />
 
         {/* Outer ambient glow */}
         <div className="liquid-glass__halo" aria-hidden="true" />
