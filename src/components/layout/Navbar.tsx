@@ -12,6 +12,11 @@ const navItems = [
   { label: 'Contact', href: '#contact' },
 ]
 
+/* Sections painted on the dark background. The footer carries the same
+   near-black surface as the contact panel, so the glass treats it the
+   same way. */
+const DARK_SECTIONS = ['hero', 'contact']
+
 /* ─── Variants ─── */
 
 const backdropVariants: Variants = {
@@ -103,6 +108,67 @@ export default function Navbar() {
 
   const navRef = useRef<HTMLElement>(null)
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+
+  /* ─── Adaptive glass ─────────────────────────────────────────
+     The nav floats at the bottom of the viewport, so the section it
+     covers is not always the one the page observer is tracking. The
+     dark blocks of the page are therefore watched with a thin band
+     that matches the strip of viewport the pill occupies, and the
+     material flips the moment the bar passes over one of them. The
+     tint, the rim and the label colours all derive from that state
+     and every one of them transitions, so the switch reads as a
+     crossfade instead of a flash. */
+
+  const [isOverDark, setIsOverDark] = useState(true)
+
+  useEffect(() => {
+    const blocks: (HTMLElement | null)[] = [
+      ...DARK_SECTIONS.map((id) => document.getElementById(id)),
+      document.querySelector<HTMLElement>('footer'),
+    ]
+
+    const targets = blocks.filter((el): el is HTMLElement => el !== null)
+
+    if (!targets.length) return
+
+    const covered = new Set<Element>()
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            covered.add(entry.target)
+          } else {
+            covered.delete(entry.target)
+          }
+        })
+        setIsOverDark(covered.size > 0)
+      },
+      { threshold: 0, rootMargin: '0px 0px -88% 0px' }
+    )
+
+    targets.forEach((el) => observer.observe(el))
+
+    return () => observer.disconnect()
+  }, [])
+
+  const glassModifier = isOverDark ? 'liquid-glass--dark' : 'liquid-glass--light'
+
+  const wordmarkClass = isOverDark
+    ? 'text-white hover:text-white'
+    : 'text-[#1d1d1f] hover:text-[#1d1d1f]'
+
+  const activeItemClass = isOverDark
+    ? 'liquid-lens text-white'
+    : 'liquid-lens text-[#1d1d1f]'
+
+  const idleItemClass = isOverDark
+    ? 'text-white/70 hover:bg-white/10 hover:text-white'
+    : 'text-[#6e6e73] hover:bg-black/[0.06] hover:text-[#1d1d1f]'
+
+  const toggleClass = isOverDark
+    ? 'text-white/70 hover:bg-white/10'
+    : 'text-[#6e6e73] hover:bg-black/[0.06]'
 
   // Track which section is currently in view
   useEffect(() => {
@@ -313,7 +379,7 @@ export default function Navbar() {
             <feDisplacementMap
               in="SourceGraphic"
               in2="soft"
-              scale="8"
+              scale="16"
               xChannelSelector="R"
               yChannelSelector="G"
             />
@@ -346,20 +412,21 @@ export default function Navbar() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="liquid-glass fixed bottom-[90px] left-1/2 -translate-x-1/2 z-[999] flex flex-col min-w-[220px] rounded-2xl overflow-hidden"
+            className={`liquid-glass ${glassModifier} fixed bottom-[90px] left-1/2 -translate-x-1/2 z-[999] flex flex-col min-w-[220px] rounded-2xl overflow-hidden`}
           >
             {/* Refraction layer */}
             <div className="liquid-glass__refract" aria-hidden="true" />
 
-            {/* Travelling specular sheen */}
-            <div className="liquid-glass__sheen" aria-hidden="true" />
+            {/* Adaptive tint layers - dark and light crossfade */}
+            <div className="liquid-glass__tint liquid-glass__tint--dark" aria-hidden="true" />
+            <div className="liquid-glass__tint liquid-glass__tint--light" aria-hidden="true" />
 
             <motion.div
               variants={listVariants}
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="relative z-[2] flex flex-col p-2 gap-[2px]"
+              className="relative z-[4] flex flex-col p-2 gap-[2px]"
             >
               {navItems.map((item) => (
                 <motion.a
@@ -367,10 +434,10 @@ export default function Navbar() {
                   href={item.href}
                   variants={itemVariants}
                   onClick={(e) => handleNavClick(e, item.href)}
-                  className={`relative block px-4 py-[10px] text-center text-[14px] font-[500] no-underline rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#2997ff] focus-visible:outline-offset-2 ${
+                  className={`relative block px-4 py-[10px] text-center text-[14px] font-[500] no-underline rounded-full focus-visible:outline-2 focus-visible:outline-[#2997ff] focus-visible:outline-offset-2 ${
                     activeSection === item.href
-                      ? 'liquid-lens text-white'
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                      ? activeItemClass
+                      : `transition-colors duration-300 ${idleItemClass}`
                   }`}
                 >
                   {item.label}
@@ -386,14 +453,15 @@ export default function Navbar() {
         ref={navRef}
         role="navigation"
         aria-label="Main"
-        className="liquid-glass fixed bottom-7 left-1/2 z-[1000] flex items-center gap-5 px-6 py-[10px] rounded-full"
+        className={`liquid-glass ${glassModifier} fixed bottom-7 left-1/2 z-[1000] flex items-center gap-5 px-6 py-[10px] rounded-full`}
         style={{ transform: 'translateX(-50%)' }}
       >
         {/* Refraction layer */}
         <div className="liquid-glass__refract" aria-hidden="true" />
 
-        {/* Travelling specular sheen */}
-        <div className="liquid-glass__sheen" aria-hidden="true" />
+        {/* Adaptive tint layers - dark and light crossfade */}
+        <div className="liquid-glass__tint liquid-glass__tint--dark" aria-hidden="true" />
+        <div className="liquid-glass__tint liquid-glass__tint--light" aria-hidden="true" />
 
         {/* Outer ambient glow */}
         <div className="liquid-glass__halo" aria-hidden="true" />
@@ -401,22 +469,22 @@ export default function Navbar() {
         {/* Logo */}
         <a
           href="#hero"
-          className="relative z-[2] flex items-center shrink-0 no-underline text-white font-display font-semibold text-sm tracking-tight"
+          className={`relative z-[4] flex items-center shrink-0 no-underline font-display font-semibold text-sm tracking-tight transition-colors duration-300 ${wordmarkClass}`}
         >
           Li Ho Yin
         </a>
 
         {/* Desktop links */}
-        <ul className="relative z-[2] hidden md:flex items-center gap-1 list-none m-0 p-0">
+        <ul className="relative z-[4] hidden md:flex items-center gap-1 list-none m-0 p-0">
           {navItems.map((item) => (
             <li key={item.href}>
               <a
                 href={item.href}
                 onClick={(e) => handleNavClick(e, item.href)}
-                className={`block px-[14px] py-2 text-[13px] font-[500] tracking-[-0.01em] no-underline rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-[#2997ff] focus-visible:outline-offset-2 ${
+                className={`block px-[14px] py-2 text-[13px] font-[500] tracking-[-0.01em] no-underline rounded-full focus-visible:outline-2 focus-visible:outline-[#2997ff] focus-visible:outline-offset-2 ${
                   activeSection === item.href
-                    ? 'liquid-lens text-white'
-                    : 'text-white/70 hover:bg-white/10 hover:text-white'
+                    ? activeItemClass
+                    : `transition-colors duration-300 ${idleItemClass}`
                 }`}
               >
                 {item.label}
@@ -432,7 +500,7 @@ export default function Navbar() {
           aria-expanded={open}
           animate={open ? 'open' : 'closed'}
           initial="closed"
-          className="relative z-[2] flex md:hidden items-center justify-center bg-transparent border-none text-white/70 cursor-pointer w-9 h-9 rounded-full hover:bg-white/10 transition-colors duration-200"
+          className={`relative z-[4] flex md:hidden items-center justify-center bg-transparent border-none cursor-pointer w-9 h-9 rounded-full transition-colors duration-300 ${toggleClass}`}
         >
           <MenuToggle open={open} />
         </motion.button>

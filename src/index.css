@@ -284,27 +284,99 @@
      LIQUID GLASS
      Web approximation of Apple's Liquid Glass material (iOS 26 /
      macOS Tahoe): high transparency, a bright specular rim,
-     convex lensing, a content-adaptive dark tint, a travelling
-     sheen and an optional SVG refraction layer.
+     convex lensing, a content-adaptive tint and an optional SVG
+     refraction layer.
 
      This is an approximation only - there is no Apple-issued
      stylesheet for the web, so the cues are hand-built from
      gradients, inset highlights and backdrop filters.
+
+     Layer order inside the glass:
+       -1  ambient halo
+        1  refraction layer (blur + displacement)
+        2  adaptive tint layers (dark / light, crossfaded)
+        3  convex lensing highlight
+        4  content
+        5  specular rim
      ============================================================ */
 
-  /* Material. Dark tint stays dark so labels stay legible over both
-     the black hero/contact sections and the pale gray sections. The
-     densest part of the tint sits in the middle, where the labels
-     live, so text keeps its contrast over a white background. */
+  /* Material. The surface itself stays transparent; the tint is
+     carried by two stacked layers (dark + light) that crossfade, so
+     the bar can adapt to the section underneath it without ever
+     flashing from one material to the other. */
   .liquid-glass {
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.04) 32%, rgba(255, 255, 255, 0) 60%),
-      linear-gradient(180deg, rgba(10, 10, 14, 0.62) 0%, rgba(10, 10, 14, 0.74) 38%, rgba(10, 10, 14, 0.68) 100%);
+    position: relative;
+    background: transparent;
     backdrop-filter: blur(48px) saturate(190%);
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow:
       inset 0 0 26px rgba(255, 255, 255, 0.05),
       0 14px 46px rgba(0, 0, 0, 0.45);
+    transition:
+      border-color 0.32s var(--ease-out),
+      box-shadow 0.32s var(--ease-out);
+  }
+
+  /* Tint layers. Both are always mounted; only their opacity
+     changes, which is the crossfade. */
+  .liquid-glass__tint {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: 2;
+    pointer-events: none;
+    transition: opacity 0.32s var(--ease-out);
+  }
+
+  /* Dark tint: a deep neutral veil that stays translucent enough for
+     the page behind to read as a warped smear rather than a plate. */
+  .liquid-glass__tint--dark {
+    opacity: 1;
+    background: linear-gradient(180deg,
+      rgba(10, 10, 14, 0.30) 0%,
+      rgba(10, 10, 14, 0.46) 38%,
+      rgba(10, 10, 14, 0.32) 100%);
+  }
+
+  /* Light tint: a white veil for the pale sections, with a soft dark
+     hairline on the underside supplied by the specular rim. */
+  .liquid-glass__tint--light {
+    opacity: 0;
+    background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.54) 0%,
+      rgba(255, 255, 255, 0.42) 38%,
+      rgba(255, 255, 255, 0.54) 100%);
+  }
+
+  /* Dark material - hero and contact sections. */
+  .liquid-glass--dark {
+    border-color: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(48px) saturate(190%);
+  }
+
+  .liquid-glass--dark .liquid-glass__tint--dark {
+    opacity: 1;
+  }
+
+  .liquid-glass--dark .liquid-glass__tint--light {
+    opacity: 0;
+  }
+
+  /* Light material - every pale section. */
+  .liquid-glass--light {
+    border-color: rgba(255, 255, 255, 0.55);
+    box-shadow:
+      inset 0 0 26px rgba(255, 255, 255, 0.35),
+      0 14px 46px rgba(29, 29, 31, 0.16);
+    backdrop-filter: blur(48px) saturate(190%);
+  }
+
+  .liquid-glass--light .liquid-glass__tint--dark {
+    opacity: 0;
+  }
+
+  .liquid-glass--light .liquid-glass__tint--light {
+    opacity: 1;
   }
 
   /* Convex lensing: a soft radial highlight so the surface reads as a
@@ -314,74 +386,51 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    z-index: 0;
+    z-index: 3;
     pointer-events: none;
     background:
       radial-gradient(130% 160% at 50% -35%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 32%, rgba(255, 255, 255, 0) 60%),
       radial-gradient(100% 130% at 10% 25%, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 55%);
+    transition: opacity 0.32s var(--ease-out);
+  }
+
+  .liquid-glass--light::before {
+    opacity: 0.5;
   }
 
   /* Specular rim: a bright highlight on the top edge, a much dimmer one
-     on the bottom edge. The single strongest "glass" cue. */
+     on the bottom edge. The single strongest "glass" cue. Over the pale
+     sections the underside becomes a soft dark hairline so the bar keeps
+     a defined edge against the light background. */
   .liquid-glass::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    z-index: 0;
+    z-index: 5;
     pointer-events: none;
     border-top: 1px solid rgba(255, 255, 255, 0.48);
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    transition: border-color 0.32s var(--ease-out);
   }
 
-  /* Refraction layer. Progressive enhancement: where
+  .liquid-glass--light::after {
+    border-top-color: rgba(255, 255, 255, 0.95);
+    border-bottom-color: rgba(29, 29, 31, 0.16);
+  }
+
+  /* Refraction layer. Blur and displacement run in the same filter
+     chain so the content behind reads as a soft, warped smear rather
+     than legible text. Progressive enhancement: where
      backdrop-filter: url() is unsupported the declaration is dropped
      and the layer simply renders as plain glass. */
   .liquid-glass__refract {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    z-index: 0;
+    z-index: 1;
     pointer-events: none;
-    backdrop-filter: url('#liquid-refract');
-  }
-
-  /* Travelling specular sheen: a skewed gradient band drifting across
-     the surface. Transform only, so it never triggers layout. */
-  .liquid-glass__sheen {
-    position: absolute;
-    top: -30%;
-    bottom: -30%;
-    left: -90%;
-    width: 60%;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0;
-    background: linear-gradient(100deg,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 0.1) 42%,
-      rgba(255, 255, 255, 0.22) 50%,
-      rgba(255, 255, 255, 0.1) 58%,
-      rgba(255, 255, 255, 0) 100%);
-    transform: translateX(0) skewX(-16deg);
-    animation: liquid-sheen-drift 11s var(--ease-out) infinite;
-  }
-
-  @keyframes liquid-sheen-drift {
-    0% {
-      transform: translateX(0) skewX(-16deg);
-      opacity: 0;
-    }
-    15% {
-      opacity: 1;
-    }
-    70% {
-      opacity: 1;
-    }
-    100% {
-      transform: translateX(320%) skewX(-16deg);
-      opacity: 0;
-    }
+    backdrop-filter: blur(32px) saturate(180%) url('#liquid-refract');
   }
 
   /* Outer ambient glow: a blue accent halo that hugs the rim without
@@ -401,20 +450,34 @@
   }
 
   /* Active lens: the current section reads as a small glass bubble with
-     its own specular highlight instead of a flat translucent rectangle. */
+     its own specular highlight instead of a flat translucent rectangle.
+     The colour transitions live here so the bubble crossfades with the
+     tint switch. */
   .liquid-lens {
     position: relative;
     z-index: 1;
-    background: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(255, 255, 255, 0.1) 52%,
-      rgba(255, 255, 255, 0.05) 100%);
+    background-color: rgba(255, 255, 255, 0.18);
     box-shadow:
       inset 0 0 0 1px rgba(255, 255, 255, 0.26),
       inset 0 1px 0 rgba(255, 255, 255, 0.55),
       inset 0 -1px 0 rgba(255, 255, 255, 0.06),
       0 2px 10px rgba(0, 0, 0, 0.28);
     backdrop-filter: blur(8px) saturate(180%);
+    transition:
+      color 0.32s var(--ease-out),
+      background-color 0.32s var(--ease-out),
+      box-shadow 0.32s var(--ease-out);
+  }
+
+  /* Light material: the bubble turns into a solid white chip with a
+     soft shadow so it still reads as glass over a pale background. */
+  .liquid-glass--light .liquid-lens {
+    background-color: rgba(255, 255, 255, 0.86);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 2px 10px rgba(29, 29, 31, 0.16),
+      0 10px 26px rgba(29, 29, 31, 0.12);
   }
 
   .liquid-lens::after {
@@ -426,13 +489,11 @@
     background: radial-gradient(120% 160% at 50% -40%,
       rgba(255, 255, 255, 0.22) 0%,
       rgba(255, 255, 255, 0) 55%);
+    transition: opacity 0.32s var(--ease-out);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .liquid-glass__sheen {
-      animation: none;
-      opacity: 0;
-    }
+  .liquid-glass--light .liquid-lens::after {
+    opacity: 0.3;
   }
 }
 
