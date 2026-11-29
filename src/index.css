@@ -386,6 +386,17 @@
     opacity: 1;
   }
 
+  /* Label halo. The bar is see-through, so page content can pass directly
+     behind the type. A soft halo of the bar's own tint keeps the labels
+     readable without hiding the background. */
+  .liquid-glass--light a {
+    text-shadow: 0 1px 10px rgba(255, 255, 255, 0.9);
+  }
+
+  .liquid-glass--dark a {
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  }
+
   /* Convex lensing: a soft radial highlight so the surface reads as a
      curved lens rather than a flat plate. */
   .liquid-glass::before {
