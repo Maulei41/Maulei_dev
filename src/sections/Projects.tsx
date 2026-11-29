@@ -204,8 +204,6 @@ export default function Projects() {
       id="projects"
       ref={sectionRef}
       className="section-apple bg-[#f5f5f7] overflow-x-clip"
-      onPointerEnter={() => setIsHovered(true)}
-      onPointerLeave={() => setIsHovered(false)}
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}
       onKeyDown={handleKeyDown}
@@ -236,6 +234,10 @@ export default function Projects() {
                 key={project.id}
                 className="flex-shrink-0 w-[85vw] sm:w-[340px] md:w-[380px] lg:w-[420px]"
                 style={{ scrollSnapAlign: 'center' }}
+                /* Auto-play yields only while the pointer is actually over a
+                   card — not over the heading, the whitespace or the controls. */
+                onPointerEnter={() => setIsHovered(true)}
+                onPointerLeave={() => setIsHovered(false)}
               >
                 <Card hoverable className="flex flex-col h-full">
                   <h3 className="font-body text-[1rem] lg:text-[17px] font-semibold leading-[1.24] tracking-[-0.02em] lg:tracking-[-0.374px] text-[#1d1d1f] mb-1">
