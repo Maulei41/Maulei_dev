@@ -22,7 +22,7 @@ src/
 │   ├── layout/        # Navbar, Footer, Container
 │   ├── ui/            # Button, Card, Tag, SectionLabel, ScrollReveal
 │   └── effects/       # MagneticCursor (legacy, unused)
-├── sections/          # Hero, About, Skills, Projects, Experience, Contact
+├── sections/          # Hero, About, Skills, Projects, WorkExperience, Education, Contact
 ├── data/              # projects.ts, experience.ts, contact.ts, skills.ts
 ├── types/             # Shared TypeScript interfaces
 ├── animations/        # Framer Motion variants (legacy)
@@ -46,6 +46,7 @@ src/
 | `Tag`        | Pill-shaped skill/badge label              | variant ('default' / 'dark')                  |
 | `SectionLabel` | Uppercase mono eyebrow label             | dark                                          |
 | `ScrollReveal` | IntersectionObserver fade-in on scroll   | delay, stagger                                |
+| `Timeline`     | Vertical timeline of dated entries       | entries                                       |
 
 **Layout Components** (`src/components/layout/`) — Page structure:
 
@@ -62,8 +63,9 @@ src/
 | `Hero`       | Dark (#000)  | Logo, name, subtitle, CTAs      |
 | `About`      | Pale gray    | Bio paragraphs                  |
 | `Skills`     | White        | Tech stack tag cloud            |
-| `Projects`   | Pale gray    | Project card grid               |
-| `Experience` | White        | Chronological timeline          |
+| `Projects`   | Pale gray    | Project card carousel           |
+| `WorkExperience` | White    | Work timeline                   |
+| `Education`  | Pale gray    | Education timeline              |
 | `Contact`    | Dark (#000)  | Contact pill links              |
 
 ## Design System
@@ -100,7 +102,7 @@ Tailwind v4 classes: `text-[#0071e3]`, `bg-[#f5f5f7]`, `border-[#d2d2d7]`, etc.
 
 ### Section Rhythm
 
-Sections alternate backgrounds: **Dark → Gray → White → Gray → White → Dark → Footer(Black)**. This binary rhythm gives the page a clear editorial beat.
+Sections alternate backgrounds: **Dark → Gray → White → Gray → White → Gray → Dark → Footer(Black)**. This binary rhythm gives the page a clear editorial beat.
 
 ## Component Reuse Guidelines
 

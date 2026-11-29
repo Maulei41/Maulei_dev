@@ -89,3 +89,6 @@ export const experiences: Experience[] = [
     ],
   },
 ]
+
+export const workExperiences = experiences.filter((e) => e.type === 'work')
+export const educationExperiences = experiences.filter((e) => e.type === 'education')
