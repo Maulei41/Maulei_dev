@@ -387,19 +387,29 @@ export default function Navbar() {
         html { background: #0a0a0a; }
       `}</style>
 
-      {/* Refraction + dispersion filter for the liquid glass layers.
-          A slow noise field warps the backdrop, then the colour
-          channels are pulled apart by a fraction of a pixel and
-          recombined, which is what gives the lens its faint prismatic
-          fringe where the refraction is strongest. The offsets stay
-          small on purpose: this has to read as a prism, not as a
-          colour glitch. Progressive enhancement: where
-          backdrop-filter: url() is not supported the layer simply
-          renders as plain glass. */}
+      {/* Refraction filters for the liquid glass layers.
+
+          Two filters, two jobs. The centre layer (`#liquid-refract-soft`)
+          softens the backdrop and gives it a gentle organic wobble with
+          a small displacement, with no colour separation at all, so the
+          labels always sit on a clean field.
+
+          The rim layer (`#liquid-glass-dispersion`) is the prism: a
+          slightly stronger displacement pulls the colour channels a
+          fraction of a pixel apart and recombines them, which is what
+          gives the thick lens of Apple's Liquid Glass its faint
+          prismatic fringe where the curvature is strongest. The offsets
+          stay small on purpose: this has to read as a prism, not as a
+          colour glitch.
+
+          Progressive enhancement: where backdrop-filter: url() is not
+          supported the declaration is dropped and the layer renders as
+          plain glass. */}
       <svg className="absolute h-0 w-0 overflow-hidden" aria-hidden="true" focusable="false">
         <defs>
+          {/* Centre: soft liquid wobble, no colour split. */}
           <filter
-            id="liquid-glass"
+            id="liquid-refract-soft"
             x="-25%"
             y="-25%"
             width="150%"
@@ -417,7 +427,34 @@ export default function Navbar() {
             <feDisplacementMap
               in="SourceGraphic"
               in2="soft"
-              scale="16"
+              scale="6"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+
+          {/* Rim: the prism. Channels are pulled apart by about a pixel
+              and screened back together. */}
+          <filter
+            id="liquid-glass-dispersion"
+            x="-25%"
+            y="-25%"
+            width="150%"
+            height="150%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.008 0.018"
+              numOctaves="2"
+              seed="11"
+              result="noise"
+            />
+            <feGaussianBlur in="noise" stdDeviation="1.2" result="soft" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="soft"
+              scale="10"
               xChannelSelector="R"
               yChannelSelector="G"
               result="disp"
@@ -440,9 +477,9 @@ export default function Navbar() {
               values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0"
               result="chB"
             />
-            <feOffset in="chR" dx="-1.4" dy="-0.4" result="offR" />
+            <feOffset in="chR" dx="-1.1" dy="-0.3" result="offR" />
             <feOffset in="chG" dx="0" dy="0" result="offG" />
-            <feOffset in="chB" dx="1.4" dy="0.4" result="offB" />
+            <feOffset in="chB" dx="1.1" dy="0.3" result="offB" />
             <feBlend in="offR" in2="offG" mode="screen" result="rg" />
             <feBlend in="rg" in2="offB" mode="screen" />
           </filter>
@@ -478,6 +515,9 @@ export default function Navbar() {
           >
             {/* Refraction layer */}
             <div className="liquid-glass__refract" aria-hidden="true" />
+
+            {/* Convex rim lens: magnified, faintly prismatic edge band */}
+            <div className="liquid-glass__lens" aria-hidden="true" />
 
             {/* Adaptive tint layers - dark and light crossfade */}
             <div className="liquid-glass__tint liquid-glass__tint--dark" aria-hidden="true" />
@@ -523,6 +563,9 @@ export default function Navbar() {
       >
         {/* Refraction layer */}
         <div className="liquid-glass__refract" aria-hidden="true" />
+
+        {/* Convex rim lens: magnified, faintly prismatic edge band */}
+        <div className="liquid-glass__lens" aria-hidden="true" />
 
         {/* Adaptive tint layers - dark and light crossfade */}
         <div className="liquid-glass__tint liquid-glass__tint--dark" aria-hidden="true" />

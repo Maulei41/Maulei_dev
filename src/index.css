@@ -293,8 +293,10 @@
 
      Layer order inside the glass:
        -1  ambient halo
-        1  refraction layer (blur + displacement + dispersion)
-        2  adaptive tint layers (dark / light, crossfaded)
+         1  refraction layer (blur + gentle displacement)
+         1  edge lens layer (rim magnification + dispersion, painted
+            after the refraction layer so it reads on top of it)
+         2  adaptive tint layers (dark / light, crossfaded)
         3  convex lensing highlight + static sheen band
         4  content
         5  specular rim
@@ -321,6 +323,10 @@
     transition:
       border-color 0.32s var(--ease-out),
       box-shadow 0.32s var(--ease-out);
+    /* The edge lens samples the backdrop through a scaled box, so its
+       result reaches past the rim. Clipping the surface keeps that
+       magnified band inside the pill. */
+    overflow: hidden;
   }
 
   /* Tint layers. Both are always mounted; only their opacity
@@ -359,7 +365,8 @@
     border-color: rgba(255, 255, 255, 0.12);
     box-shadow:
       inset 0 0 26px rgba(255, 255, 255, 0.07),
-      0 14px 46px rgba(0, 0, 0, 0.5);
+      0 14px 46px rgba(0, 0, 0, 0.5),
+      0 0 22px rgba(41, 151, 255, 0.14);
   }
 
   .liquid-glass--dark .liquid-glass__tint--dark {
@@ -375,7 +382,8 @@
     border-color: rgba(255, 255, 255, 0.55);
     box-shadow:
       inset 0 0 26px rgba(255, 255, 255, 0.35),
-      0 14px 46px rgba(29, 29, 31, 0.16);
+      0 14px 46px rgba(29, 29, 31, 0.16),
+      0 0 22px rgba(41, 151, 255, 0.12);
   }
 
   .liquid-glass--light .liquid-glass__tint--dark {
@@ -437,10 +445,10 @@
     border-bottom-color: rgba(29, 29, 31, 0.16);
   }
 
-  /* Refraction layer. Blur, saturation, the noise displacement and the
-     channel separation all run in one filter chain, so the content
-     behind is softened, warped and split into a faint prismatic fringe
-     in a single pass. Progressive enhancement: where
+  /* Refraction layer. The centre of the bar is a soft, flat pane: one
+     blur pass plus a gentle organic wobble from a small displacement.
+     No colour separation happens here, so the labels always sit on a
+     clean, undistorted field. Progressive enhancement: where
      backdrop-filter: url() is unsupported the declaration is dropped
      and the layer simply renders as plain glass. */
   .liquid-glass__refract {
@@ -449,7 +457,26 @@
     border-radius: inherit;
     z-index: 1;
     pointer-events: none;
-    backdrop-filter: blur(30px) saturate(180%) url('#liquid-glass');
+    backdrop-filter: blur(22px) saturate(150%) url('#liquid-refract-soft');
+  }
+
+  /* Edge lens layer. This is the convex rim of the bar: the backdrop is
+     sampled through a slightly scaled box, which magnifies whatever
+     passes behind the pill, and a masked dispersion filter adds the
+     prismatic fringe where the curvature is strongest. The mask fades
+     the layer out across the middle of the bar, so the magnification
+     and the colour split stay on the rim and never reach the labels. */
+  .liquid-glass__lens {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: 1;
+    pointer-events: none;
+    transform: scale(1.12);
+    transform-origin: center;
+    backdrop-filter: saturate(170%) url('#liquid-glass-dispersion');
+    -webkit-mask-image: radial-gradient(closest-side ellipse at center, transparent 48%, #000 100%);
+    mask-image: radial-gradient(closest-side ellipse at center, transparent 48%, #000 100%);
   }
 
   /* Static specular sheen. One soft band of light lying across the
