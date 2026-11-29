@@ -1,14 +1,15 @@
 import ScrollReveal from '../ScrollReveal'
 import type { Experience } from '../../../data/experience'
 import { EntryBody } from './shared'
+import { getTenure } from './tenure'
 
-/* Variant F — "numbered": the ledger grid with a large display year stacked
-   above the role title in the left column. */
+/* Variant F — "numbered": the ledger grid with a large display tenure
+   ("4 mo", "1 yr 9 mo") stacked above the role title in the left column. */
 export default function Numbered({ entries }: { entries: Experience[] }) {
   return (
     <>
       {entries.map((exp, index) => {
-        const year = exp.date.start.match(/\d{4}/)?.[0]
+        const tenure = getTenure(exp.date.start, exp.date.end)
 
         return (
           <ScrollReveal
@@ -17,9 +18,9 @@ export default function Numbered({ entries }: { entries: Experience[] }) {
             className="grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-4 py-10 border-b border-[#d2d2d7] first:pt-0 last:border-b-0 last:pb-0"
           >
             <div className="lg:col-span-4">
-              {year ? (
+              {tenure ? (
                 <div className="font-display text-[2.5rem] lg:text-[3rem] font-semibold leading-[1] tracking-[-0.03em] text-[#86868b] mb-3">
-                  {year}
+                  {tenure}
                 </div>
               ) : null}
               <div className="font-display text-[1.35rem] lg:text-[1.5rem] font-semibold tracking-[-0.02em] text-[#1d1d1f]">

@@ -1,11 +1,14 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, useCallback } from 'react'
 import Container from '../components/layout/Container'
 import SectionLabel from '../components/ui/SectionLabel'
 import Card from '../components/ui/Card'
 import Tag from '../components/ui/Tag'
 import ScrollReveal from '../components/ui/ScrollReveal'
+import { useMediaQuery } from '../components/ui/useMediaQuery'
 import { projects } from '../data/projects'
 import { ArrowUpRight } from '@phosphor-icons/react/dist/icons/ArrowUpRight'
+import { CaretLeft } from '@phosphor-icons/react/dist/icons/CaretLeft'
+import { CaretRight } from '@phosphor-icons/react/dist/icons/CaretRight'
 import { Pause } from '@phosphor-icons/react/dist/icons/Pause'
 import { Play } from '@phosphor-icons/react/dist/icons/Play'
 
@@ -27,20 +30,56 @@ function PeriodLine({ project }: { project: ProjectEntry }) {
 }
 
 export default function Projects() {
+  const sectionRef = useRef<HTMLElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [progress, setProgress] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
+  const [isFocused, setIsFocused] = useState(false)
+  const [isVisible, setIsVisible] = useState(false)
 
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+
+  // Auto-play yields to the reader: it stops on manual pause, on hover, on
+  // keyboard focus, when the section scrolls out of view, and whenever the
+  // user asks for reduced motion.
+  const autoPlayPaused =
+    isPaused || isHovered || isFocused || !isVisible || reduceMotion
 
   // Mutable refs so the animation tick always reads current values
   const activeIndexRef = useRef(activeIndex)
-  const isPausedRef = useRef(isPaused)
+  const autoPlayPausedRef = useRef(autoPlayPaused)
   const progressRef = useRef(0)
   const lastTickRef = useRef(0)
   const advancingRef = useRef(false)
   activeIndexRef.current = activeIndex
-  isPausedRef.current = isPaused
+  autoPlayPausedRef.current = autoPlayPaused
+
+  // Scroll a card into the centre of the track.
+  // offsetLeft is relative to the track (its offsetParent), i.e. already in
+  // scroll-content coordinates — no body offset needs to be subtracted.
+  const scrollCardIntoView = useCallback(
+    (el: HTMLDivElement, index: number, instant = false) => {
+      const card = el.children[index] as HTMLElement | undefined
+      if (!card) return
+      const targetScroll = card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2
+      el.scrollTo({ left: targetScroll, behavior: instant || reduceMotion ? 'auto' : 'smooth' })
+    },
+    [reduceMotion]
+  )
+
+  // Pause auto-play while the section is off screen
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { threshold: 0.15 }
+    )
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [])
 
   // Detect manual scroll → update active index & reset progress
   useEffect(() => {
@@ -85,7 +124,7 @@ export default function Projects() {
 
     const tick = (now: number) => {
       // Don't accumulate progress while a programmatic advance is in flight
-      if (lastTickRef.current > 0 && !isPausedRef.current && !advancingRef.current) {
+      if (lastTickRef.current > 0 && !autoPlayPausedRef.current && !advancingRef.current) {
         const delta = Math.min(now - lastTickRef.current, AUTO_ADVANCE_MS)
         progressRef.current += delta / AUTO_ADVANCE_MS
 
@@ -94,7 +133,9 @@ export default function Projects() {
           const nextIdx = (activeIndexRef.current + 1) % projects.length
           const el = scrollRef.current
           if (el) {
-            scrollCardIntoView(el, nextIdx)
+            // Wrapping past the last card jumps instead of sliding all the
+            // way back across the whole track.
+            scrollCardIntoView(el, nextIdx, nextIdx === 0)
 
             const onScrollEnd = () => {
               advancingRef.current = false
@@ -122,27 +163,53 @@ export default function Projects() {
 
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [])
+  }, [scrollCardIntoView])
 
-  const scrollCardIntoView = (el: HTMLDivElement, index: number) => {
-    const card = el.children[index] as HTMLElement | undefined
-    if (!card) return
-    // offsetLeft is relative to the track (its offsetParent), i.e. already in
-    // scroll-content coordinates — no body offset needs to be subtracted.
-    const targetScroll = card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2
-    el.scrollTo({ left: targetScroll, behavior: 'smooth' })
-  }
+  /* Move to a card by index, wrapping around either end. A jump of more than
+     one card (i.e. wrapping) is instant so the track never slides backwards
+     through every card. */
+  const goTo = useCallback(
+    (index: number) => {
+      const el = scrollRef.current
+      if (!el) return
+      const wrapped = (index + projects.length) % projects.length
+      const instant = Math.abs(wrapped - activeIndexRef.current) > 1
+      scrollCardIntoView(el, wrapped, instant)
+      activeIndexRef.current = wrapped
+      setActiveIndex(wrapped)
+      progressRef.current = 0
+      setProgress(0)
+    },
+    [scrollCardIntoView]
+  )
 
   const scrollToIndex = (index: number) => {
-    const el = scrollRef.current
-    if (!el) return
-    scrollCardIntoView(el, index)
+    goTo(index)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      goTo(activeIndexRef.current - 1)
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      goTo(activeIndexRef.current + 1)
+    }
   }
 
   const togglePause = () => setIsPaused((p) => !p)
 
   return (
-    <section id="projects" className="section-apple bg-[#f5f5f7] overflow-x-clip">
+    <section
+      id="projects"
+      ref={sectionRef}
+      className="section-apple bg-[#f5f5f7] overflow-x-clip"
+      onPointerEnter={() => setIsHovered(true)}
+      onPointerLeave={() => setIsHovered(false)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
+      onKeyDown={handleKeyDown}
+    >
       <Container>
         <ScrollReveal>
           <SectionLabel>Projects</SectionLabel>
@@ -157,6 +224,10 @@ export default function Projects() {
               the offsetParent, so card.offsetLeft is measured inside the scroll area. */}
           <div
             ref={scrollRef}
+            tabIndex={0}
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Projects"
             className="hide-scrollbar carousel-fade relative flex w-screen ml-[calc(50%_-_50vw)] overflow-x-auto gap-5 pb-4 pl-[calc(50vw_-_42.5vw)] pr-[calc(50vw_-_42.5vw)] sm:pl-[calc(50vw_-_170px)] sm:pr-[calc(50vw_-_170px)] md:pl-[calc(50vw_-_190px)] md:pr-[calc(50vw_-_190px)] lg:pl-[calc(50vw_-_210px)] lg:pr-[calc(50vw_-_210px)]"
             style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}
           >
@@ -222,22 +293,37 @@ export default function Projects() {
         {/* Apple Progressive Page Indicator – dark frosted glass */}
         <div className="flex justify-center mt-6">
           <div className="glass-pill-dark inline-flex items-center gap-2.5 px-4 py-2.5">
+            {/* Previous – circular frosted glass button */}
+            <button
+              onClick={() => goTo(activeIndex - 1)}
+              className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center text-white/70 hover:bg-white/20 hover:text-white transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2997ff] focus-visible:outline-offset-2"
+              aria-label="Previous project"
+            >
+              <CaretLeft size={14} weight="bold" />
+            </button>
+
             {projects.map((_, i) => (
               <button
                 key={i}
                 onClick={() => scrollToIndex(i)}
-                className="cursor-pointer"
+                className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2997ff] focus-visible:outline-offset-2 rounded-full"
                 aria-label={`Go to project ${i + 1}`}
+                aria-current={i === activeIndex ? 'true' : undefined}
               >
                 {i === activeIndex ? (
-                  /* Active: capsule with animated progress fill */
-                  <div className="relative w-[48px] h-[8px] rounded-full overflow-hidden">
-                    <div className="absolute inset-0 rounded-full bg-white/35" />
-                    <div
-                      className="absolute inset-0 rounded-full bg-white origin-left will-change-transform"
-                      style={{ transform: `scaleX(${progress})` }}
-                    />
-                  </div>
+                  reduceMotion ? (
+                    /* Reduced motion: a solid pill, no animated fill */
+                    <div className="w-[48px] h-[8px] rounded-full bg-white/70" />
+                  ) : (
+                    /* Active: capsule with animated progress fill */
+                    <div className="relative w-[48px] h-[8px] rounded-full overflow-hidden">
+                      <div className="absolute inset-0 rounded-full bg-white/35" />
+                      <div
+                        className="absolute inset-0 rounded-full bg-white origin-left will-change-transform"
+                        style={{ transform: `scaleX(${progress})` }}
+                      />
+                    </div>
+                  )
                 ) : (
                   /* Inactive (dim) or visited (brighter) circular dot */
                   <div
@@ -255,17 +341,29 @@ export default function Projects() {
               </button>
             ))}
 
-            {/* Divider */}
-            <div className="w-px h-5 bg-white/10 mx-1" />
-
-            {/* Pause / Play – circular frosted glass button */}
+            {/* Next – circular frosted glass button */}
             <button
-              onClick={togglePause}
-              className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center text-white/70 hover:bg-white/20 hover:text-white transition-all duration-300 cursor-pointer"
-              aria-label={isPaused ? 'Resume auto-play' : 'Pause auto-play'}
+              onClick={() => goTo(activeIndex + 1)}
+              className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center text-white/70 hover:bg-white/20 hover:text-white transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2997ff] focus-visible:outline-offset-2"
+              aria-label="Next project"
             >
-              {isPaused ? <Play size={14} weight="fill" /> : <Pause size={14} weight="fill" />}
+              <CaretRight size={14} weight="bold" />
             </button>
+
+            {/* Divider */}
+            {!reduceMotion ? <div className="w-px h-5 bg-white/10 mx-1" /> : null}
+
+            {/* Pause / Play – circular frosted glass button.
+                Hidden under reduced motion, where auto-play never runs. */}
+            {!reduceMotion ? (
+              <button
+                onClick={togglePause}
+                className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center text-white/70 hover:bg-white/20 hover:text-white transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2997ff] focus-visible:outline-offset-2"
+                aria-label={isPaused ? 'Resume auto-play' : 'Pause auto-play'}
+              >
+                {isPaused ? <Play size={14} weight="fill" /> : <Pause size={14} weight="fill" />}
+              </button>
+            ) : null}
           </div>
         </div>
       </Container>

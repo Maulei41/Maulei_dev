@@ -3,7 +3,7 @@ import ScrollReveal from '../ScrollReveal'
 import type { Experience } from '../../../data/experience'
 import Ledger from './Ledger'
 import { EntryBody } from './shared'
-import { useMediaQuery } from './useMediaQuery'
+import { useMediaQuery } from '../useMediaQuery'
 
 /* Sticky needs room to breathe and it is a motion effect, so it only runs on
    wide viewports for users who did not ask for reduced motion. Everywhere
