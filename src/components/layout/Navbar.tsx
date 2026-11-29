@@ -132,6 +132,11 @@ export default function Navbar() {
     if (!targets.length) return
 
     const covered = new Set<Element>()
+    const atPageBottom = { current: false }
+
+    const sync = () => {
+      setIsOverDark(covered.size > 0 || atPageBottom.current)
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -142,14 +147,33 @@ export default function Navbar() {
             covered.delete(entry.target)
           }
         })
-        setIsOverDark(covered.size > 0)
+        sync()
       },
       { threshold: 0, rootMargin: '0px 0px -88% 0px' }
     )
 
     targets.forEach((el) => observer.observe(el))
 
-    return () => observer.disconnect()
+    /* The page ends with the dark footer followed by the body's bottom
+       padding, so at the very bottom of the page the bar sits on a dark
+       surface that no element observer can see. */
+    const syncAtBottom = () => {
+      const scrolledToEnd =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+      if (scrolledToEnd === atPageBottom.current) return
+      atPageBottom.current = scrolledToEnd
+      sync()
+    }
+
+    window.addEventListener('scroll', syncAtBottom, { passive: true })
+    window.addEventListener('resize', syncAtBottom)
+    syncAtBottom()
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', syncAtBottom)
+      window.removeEventListener('resize', syncAtBottom)
+    }
   }, [])
 
   const glassModifier = isOverDark ? 'liquid-glass--dark' : 'liquid-glass--light'
