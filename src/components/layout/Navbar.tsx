@@ -580,7 +580,7 @@ export default function Navbar() {
         {/* Logo */}
         <a
           href="#hero"
-          className={`relative z-[4] flex items-center shrink-0 no-underline font-display font-semibold text-sm tracking-tight transition-colors duration-300 ${wordmarkClass}`}
+          className={`liquid-lens liquid-lens--wordmark relative z-[4] flex items-center shrink-0 no-underline rounded-full px-3 py-[5px] font-display font-semibold text-sm tracking-tight transition-colors duration-300 ${wordmarkClass}`}
         >
           Li Ho Yin
         </a>

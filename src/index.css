@@ -382,7 +382,7 @@
   .liquid-glass--light {
     border-color: rgba(255, 255, 255, 0.55);
     box-shadow:
-      inset 0 0 26px rgba(255, 255, 255, 0.35),
+      inset 0 0 18px rgba(255, 255, 255, 0.10),
       0 14px 46px rgba(29, 29, 31, 0.16),
       0 0 22px rgba(41, 151, 255, 0.12);
   }
@@ -425,6 +425,12 @@
     transition: opacity 0.32s var(--ease-out);
   }
 
+  /* Over the pale sections the bar has to stay see-through, so the white
+     lens wash is dialled back - otherwise it reads as a milky plate. */
+  .liquid-glass--light::before {
+    opacity: 0.4;
+  }
+
   .liquid-glass--light::before {
     opacity: 0.5;
   }
@@ -462,7 +468,7 @@
     border-radius: inherit;
     z-index: 1;
     pointer-events: none;
-    backdrop-filter: blur(22px) saturate(150%) url('#liquid-refract-soft');
+    backdrop-filter: blur(13px) saturate(150%) url('#liquid-refract-soft');
   }
 
   /* Edge lens layer. This is the convex rim of the bar: the backdrop is
@@ -517,6 +523,12 @@
     transition: opacity 0.32s var(--ease-out);
   }
 
+  /* The sheen is a highlight, not a veil - dim it over the pale sections
+     so the bar keeps showing the page behind it. */
+  .liquid-glass--light .liquid-glass__sheen::before {
+    opacity: 0.35;
+  }
+
   /* Over the pale sections the surface is already bright, so the sheen
      drops back to a whisper and the rim carries the edge. */
   .liquid-glass--light .liquid-glass__sheen::before {
@@ -568,6 +580,28 @@
       inset 0 1px 0 rgba(255, 255, 255, 1),
       0 2px 10px rgba(29, 29, 31, 0.16),
       0 10px 26px rgba(29, 29, 31, 0.12);
+  }
+
+  /* Wordmark bubble. The bar is clear enough that page content can pass
+     behind the name, so the wordmark carries its own lens: a blurred
+     backdrop of its own keeps the name legible over anything, and it
+     echoes the active-item bubble. */
+  .liquid-lens--wordmark {
+    background-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      0 2px 10px rgba(0, 0, 0, 0.24);
+    backdrop-filter: blur(14px) saturate(180%);
+  }
+
+  .liquid-glass--light .liquid-lens--wordmark {
+    background-color: rgba(255, 255, 255, 0.78);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.92),
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 2px 10px rgba(29, 29, 31, 0.14),
+      0 10px 26px rgba(29, 29, 31, 0.1);
   }
 
   .liquid-lens::after {
