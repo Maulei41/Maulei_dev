@@ -17,15 +17,18 @@ export default function About() {
           <ScrollReveal delay={1}>
             <div className="space-y-5 text-[0.9rem] leading-[1.6] text-[#424245] prose-width">
               <p>
-                I&apos;m a final-year Computer Science student at the University of Hong Kong,
-                specializing in scalable backends, modern frontends, and practical ML deployment.
-                I care about building software that actually serves people — not just code that compiles.
+                I&apos;m a recent Computer Science graduate of the University of Hong Kong,
+                now working as a Graduate Trainee at China Mobile Hong Kong across standard
+                product delivery and internal tooling. I care about shipping software that
+                actually serves people, not just code that compiles.
               </p>
               <p>
-                At PORTALVISION, I shipped a multilingual i18n module serving South Asian eHealth
-                communities in 4 languages and built full-stack Spring Boot systems for NGO caseworkers.
-                I also designed an OCR receipt pipeline with Tesseract that cut manual entry time by 80%.
-                I believe in clean architecture, CI/CD discipline, and technology that bridges real gaps.
+                At PORTALVISION I shipped a multilingual React.js eHealth module in 4 languages
+                for South Asian communities, and a Spring Boot backend with SQL and Jaspersoft
+                reporting for NGO caseworkers. I built a Tesseract OCR receipt pipeline that cut
+                manual entry time by 80%, plus an AI-assisted web extension and web UI at China
+                Mobile that automate ticket workflows. I believe in clean architecture, CI/CD
+                discipline, and technology that bridges real gaps.
               </p>
             </div>
           </ScrollReveal>

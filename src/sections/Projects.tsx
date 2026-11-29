@@ -11,6 +11,21 @@ import { Play } from '@phosphor-icons/react/dist/icons/Play'
 
 const AUTO_ADVANCE_MS = 4000
 
+type ProjectEntry = (typeof projects)[number]
+
+// `period` is optional on the project data, so render the date line only when present
+function PeriodLine({ project }: { project: ProjectEntry }) {
+  if (!('period' in project)) return null
+  const period = project.period
+  if (typeof period !== 'string' || period.trim() === '') return null
+
+  return (
+    <p className="font-mono text-[0.7rem] tracking-[0.02em] text-[#6e6e73] mb-1">
+      {period}
+    </p>
+  )
+}
+
 export default function Projects() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -36,7 +51,9 @@ export default function Projects() {
       // Ignore intermediate scroll events during programmatic auto-advance
       if (advancingRef.current) return
 
-      // Find the card closest to viewport center
+      // Find the card closest to viewport center.
+      // The track is `position: relative`, so child.offsetLeft is measured inside
+      // the scroll area and matches the scrollLeft-based view center.
       const viewCenter = el.scrollLeft + el.clientWidth / 2
       let closest = 0
       let minDist = Infinity
@@ -110,6 +127,8 @@ export default function Projects() {
   const scrollCardIntoView = (el: HTMLDivElement, index: number) => {
     const card = el.children[index] as HTMLElement | undefined
     if (!card) return
+    // offsetLeft is relative to the track (its offsetParent), i.e. already in
+    // scroll-content coordinates — no body offset needs to be subtracted.
     const targetScroll = card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2
     el.scrollTo({ left: targetScroll, behavior: 'smooth' })
   }
@@ -123,7 +142,7 @@ export default function Projects() {
   const togglePause = () => setIsPaused((p) => !p)
 
   return (
-    <section id="projects" className="section-apple bg-[#f5f5f7]">
+    <section id="projects" className="section-apple bg-[#f5f5f7] overflow-x-clip">
       <Container>
         <ScrollReveal>
           <SectionLabel>Projects</SectionLabel>
@@ -133,10 +152,12 @@ export default function Projects() {
         </ScrollReveal>
 
         <div className="mt-12">
-          {/* Carousel track */}
+          {/* Carousel track — full-bleed so neighbouring cards are clipped by the
+              viewport edge instead of the content column. `relative` makes the track
+              the offsetParent, so card.offsetLeft is measured inside the scroll area. */}
           <div
             ref={scrollRef}
-            className="hide-scrollbar flex overflow-x-auto gap-5 pb-4 pl-[calc(50%_-_42.5vw)] pr-[calc(50%_-_42.5vw)] sm:pl-[calc(50%_-_170px)] sm:pr-[calc(50%_-_170px)] md:pl-[calc(50%_-_190px)] md:pr-[calc(50%_-_190px)] lg:pl-[calc(50%_-_210px)] lg:pr-[calc(50%_-_210px)]"
+            className="hide-scrollbar carousel-fade relative flex w-screen ml-[calc(50%_-_50vw)] overflow-x-auto gap-5 pb-4 pl-[calc(50vw_-_42.5vw)] pr-[calc(50vw_-_42.5vw)] sm:pl-[calc(50vw_-_170px)] sm:pr-[calc(50vw_-_170px)] md:pl-[calc(50vw_-_190px)] md:pr-[calc(50vw_-_190px)] lg:pl-[calc(50vw_-_210px)] lg:pr-[calc(50vw_-_210px)]"
             style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}
           >
             {projects.map((project) => (
@@ -149,6 +170,7 @@ export default function Projects() {
                   <h3 className="font-body text-[1rem] lg:text-[17px] font-semibold leading-[1.24] tracking-[-0.02em] lg:tracking-[-0.374px] text-[#1d1d1f] mb-1">
                     {project.title}
                   </h3>
+                  <PeriodLine project={project} />
                   <p className="font-mono text-[0.7rem] tracking-[0.02em] text-[#6e6e73] mb-4">
                     {project.description}
                   </p>

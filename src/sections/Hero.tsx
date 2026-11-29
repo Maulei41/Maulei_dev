@@ -27,7 +27,7 @@ export default function Hero() {
           {/* Overline */}
           <ScrollReveal className="mb-3">
             <p className="font-mono text-[0.8rem] tracking-[0.08em] uppercase text-white/50">
-              Software Engineer
+              Software Engineer · Graduate Trainee
             </p>
           </ScrollReveal>
 
@@ -42,8 +42,8 @@ export default function Hero() {
           {/* Subtext */}
           <ScrollReveal delay={2}>
             <p className="mt-5 text-[1rem] leading-[1.6] text-white/60 max-w-[600px] mx-auto">
-              A CS student at HKU who builds full-stack systems for real people —
-              from multilingual eHealth platforms serving South Asian communities
+              A recent Computer Science graduate from HKU, now building internal
+              tooling at China Mobile Hong Kong. From AI-assisted ticket automation
               to OCR pipelines processing thousands of receipts weekly.
             </p>
           </ScrollReveal>

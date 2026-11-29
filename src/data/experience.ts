@@ -15,6 +15,24 @@ export interface Experience {
 
 export const experiences: Experience[] = [
   {
+    id: 'china-mobile-graduate-trainee',
+    i18nKey: 'china-mobile-graduate-trainee',
+    type: 'work',
+    title: 'Graduate Trainee',
+    organization: 'China Mobile Hong Kong',
+    date: {
+      start: 'Jul 2026',
+      end: 'Present',
+    },
+    description:
+      'Software engineer at China Mobile Hong Kong, delivering standard products and building AI-assisted internal tooling for the Standard Product Delivery Centre.',
+    technologies: ['A2P SMS', 'Mobile Cloud', 'HTML', 'CSS', 'JavaScript', 'Excel'],
+    highlights: [
+      'Deliver standard products in the Standard Product Delivery Centre, focused on A2P SMS and Mobile Cloud; track tickets with the network department',
+      'Build AI-assisted internal tools automating ticket submission and reducing human error: a web extension auto-extracts ticket configuration from Excel files',
+    ],
+  },
+  {
     id: 'portalvision-intern',
     i18nKey: 'portalvision-intern',
     type: 'work',
@@ -41,14 +59,14 @@ export const experiences: Experience[] = [
     organization: 'The University of Hong Kong',
     date: {
       start: 'Sep 2024',
-      end: 'Present',
+      end: 'Jun 2026',
     },
     description:
-      'Final-year Computer Science student building strong foundations in algorithms, data structures, and software engineering principles.',
-    technologies: ['C++', 'C', 'JavaScript', 'HTML', "R"],
+      'Recent Computer Science graduate from HKU, specialising in scalable backends, modern frontends, and practical ML deployment.',
+    technologies: ['C++', 'C', 'JavaScript', 'HTML', 'R'],
     highlights: [
-      'Specializing in scalable backends, React frontends, and ML model deployment',
-      'Building production-grade projects with Spring Boot, React, and TensorFlow',
+      'Specialised in scalable backends, modern frontends, and practical ML deployment throughout the programme',
+      'Shipped production-grade projects with Spring Boot, React, and TensorFlow as sole developer and team lead',
     ],
   },
   {

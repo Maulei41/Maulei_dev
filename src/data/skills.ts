@@ -1,5 +1,8 @@
 export const skills: string[] = [
-  'Python', 'Java', 'C++', 'TypeScript', 'JavaScript', 'SQL', 'R',
-  'Spring Boot', 'React.js', 'Django', 'TensorFlow', 'PyTorch',
-  'Streamlit', 'GitHub Actions', 'Linux', 'MS SQL Server', 'MySQL', 'SQLite',
+  'Cantonese', 'Mandarin', 'English',
+  'Python', 'Java', 'C++', 'TypeScript', 'JavaScript', 'PHP', 'SQL', 'R',
+  'Spring Boot', 'React.js', 'Django', 'TensorFlow', 'PyTorch', 'Streamlit',
+  'Git/GitHub', 'CI/CD (GitHub Actions)', 'Linux', 'WordPress', 'Tailwind CSS',
+  'Microsoft SQL Server', 'MySQL', 'SQLite',
+  'OpenCode',
 ]
